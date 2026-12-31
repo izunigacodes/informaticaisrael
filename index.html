@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PC de Escritorio 3D · Configurador</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #080a0e; }
+  canvas { display: block; }
+
+  /* ===== PANEL ===== */
+  #panel {
+    position: fixed;
+    left: 16px; top: 16px;
+    width: 268px;
+    background: rgba(14, 18, 24, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(120, 170, 255, 0.16);
+    border-radius: 14px;
+    padding: 16px 16px 14px;
+    color: #cfe4ff;
+    font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+    z-index: 20;
+    box-shadow: 0 18px 50px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.05);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+  #panel::-webkit-scrollbar { width: 6px; }
+  #panel::-webkit-scrollbar-track { background: transparent; }
+  #panel::-webkit-scrollbar-thumb { background: rgba(120,170,255,0.22); border-radius: 3px; }
+  #panel::-webkit-scrollbar-thumb:hover { background: rgba(120,170,255,0.4); }
+
+  #panel .title { font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: #5f7fa8; margin: 0 0 2px; }
+  #panel .subtitle { font-size: 15px; font-weight: 600; color: #eaf2ff; margin: 0 0 14px; letter-spacing: 0.2px; }
+  #panel .section { margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid rgba(120,170,255,0.09); }
+  #panel .section:last-of-type { border-bottom: none; }
+  #panel h3 { margin: 0 0 10px; font-size: 10.5px; letter-spacing: 1.2px; text-transform: uppercase; color: #6f88a8; font-weight: 700; }
+
+  /* Checkboxes */
+  #panel input[type="checkbox"] {
+    appearance: none; -webkit-appearance: none;
+    width: 16px; height: 16px;
+    border: 1.5px solid rgba(120,170,255,0.32);
+    border-radius: 5px;
+    background: rgba(0,0,0,0.35);
+    position: relative; cursor: pointer; flex-shrink: 0;
+    transition: all .15s ease;
+  }
+  #panel input[type="checkbox"]:hover { border-color: rgba(0,229,255,0.7); }
+  #panel input[type="checkbox"]:checked {
+    background: linear-gradient(135deg, #00e5ff, #7b5cff);
+    border-color: transparent;
+    box-shadow: 0 0 10px rgba(0,229,255,0.45);
+  }
+  #panel input[type="checkbox"]:checked::after {
+    content: '';
+    position: absolute;
+    left: 4.5px; top: 1.5px;
+    width: 4.5px; height: 8.5px;
+    border: solid #06131f;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+
+  /* Component row */
+  .comp { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid rgba(120,170,255,0.06); }
+  .comp:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+  .comp-head { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .comp-name { flex: 1; font-size: 12.5px; color: #cfe4ff; }
+  .comp-price { font-size: 11.5px; font-weight: 600; color: #00e5ff; font-variant-numeric: tabular-nums; }
+
+  .comp-select {
+    width: 100%; margin-top: 6px; padding: 6px 10px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(120,170,255,0.2);
+    border-radius: 7px;
+    color: #cfe4ff;
+    font: 11.5px system-ui, sans-serif;
+    cursor: pointer; outline: none;
+    transition: all .15s;
+  }
+  .comp-select:hover { border-color: rgba(0,229,255,0.55); }
+  .comp-select:focus { border-color: #00e5ff; box-shadow: 0 0 0 2px rgba(0,229,255,0.15); }
+  .comp-select option { background: #0e141c; color: #cfe4ff; padding: 6px; }
+
+  .comp.inactive .comp-select { opacity: 0.35; pointer-events: none; }
+  .comp.inactive .comp-name { color: #6f88a8; }
+  .comp.inactive .comp-price { color: #4a5a70; }
+
+  /* Fan slider */
+  .slider-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; font-size: 12px; color: #9fb4cf; }
+  .slider-row b { color: #00e5ff; font-size: 13px; font-variant-numeric: tabular-nums; min-width: 14px; text-align: right; }
+  #panel input[type="range"] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 4px; border-radius: 2px;
+    background: rgba(120,170,255,0.15);
+    outline: none; margin: 6px 0 2px; cursor: pointer;
+  }
+  #panel input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 15px; height: 15px; border-radius: 50%;
+    background: linear-gradient(135deg, #00e5ff, #7b5cff);
+    box-shadow: 0 0 12px rgba(0,229,255,0.7);
+    cursor: pointer; border: 2px solid #0a141c;
+  }
+  #panel input[type="range"]::-moz-range-thumb {
+    width: 15px; height: 15px; border-radius: 50%;
+    background: linear-gradient(135deg, #00e5ff, #7b5cff);
+    box-shadow: 0 0 12px rgba(0,229,255,0.7);
+    cursor: pointer; border: 2px solid #0a141c;
+  }
+  .fan-price-note { font-size: 10.5px; color: #6f88a8; margin-top: 2px; letter-spacing: 0.3px; }
+  .toggle-label { display: flex; align-items: center; gap: 9px; padding: 4px 0; cursor: pointer; user-select: none; margin-top: 10px; }
+
+  /* Total */
+  .total-section {
+    display: flex; justify-content: space-between; align-items: baseline;
+    margin-top: 4px; padding-top: 14px;
+    border-top: 1px solid rgba(120,170,255,0.16);
+  }
+  .total-label { font-size: 10.5px; letter-spacing: 1.4px; text-transform: uppercase; color: #6f88a8; font-weight: 700; }
+  .total-value {
+    font-size: 22px; font-weight: 700; letter-spacing: -0.5px;
+    background: linear-gradient(135deg, #00e5ff, #7b5cff);
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent; color: transparent;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #hud {
+    position: fixed; right: 18px; bottom: 16px;
+    color: #6b7f96; font: 12px/1.5 system-ui, sans-serif;
+    pointer-events: none; letter-spacing: .3px; text-align: right;
+  }
+  #hud b { color: #a9c4e6; font-weight: 600; }
+</style>
+</head>
+<body>
+
+<div id="panel">
+  <div class="title">Configuración</div>
+  <div class="subtitle">PC de Escritorio 3D</div>
+
+  <div class="section">
+    <h3>Componentes</h3>
+    <div id="componentsList"></div>
+  </div>
+
+  <div class="section">
+    <h3>Coolers RGB</h3>
+    <div class="slider-row">
+      <span>Ventiladores</span>
+      <b id="fanCountVal">6</b>
+    </div>
+    <input type="range" id="fanCount" min="0" max="6" value="6" step="1">
+    <div class="fan-price-note" id="fanUnitPrice">$12 c/u</div>
+    <label class="toggle-label">
+      <input type="checkbox" id="rgbToggle" checked> Iluminación RGB
+    </label>
+  </div>
+
+  <div class="total-section">
+    <span class="total-label">Total</span>
+    <span class="total-value" id="totalValue">$0</span>
+  </div>
+</div>
+
+<div id="hud"><b>Arrastra</b> para rotar · <b>Rueda</b> para zoom · <b>Clic derecho</b> para desplazar</div>
+
+<!-- Fallback embebido (se usa si components.json no está disponible) -->
+
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+
+/* =========================================================
+   1. RENDERER / ESCENA / CÁMARA
+   ========================================================= */
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x080a0e);
+scene.fog = new THREE.Fog(0x080a0e, 16, 38);
+
+const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 200);
+camera.position.set(7.6, 2.4, 4.8);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, -0.15, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 3.5;
+controls.maxDistance = 20;
+controls.maxPolarAngle = Math.PI * 0.54;
+
+/* =========================================================
+   2. LUCES
+   ========================================================= */
+scene.add(new THREE.HemisphereLight(0x8fb4ff, 0x08090c, 0.55));
+
+const keyLight = new THREE.DirectionalLight(0xffffff, 2.4);
+keyLight.position.set(8, 10, 7);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.near = 1;
+keyLight.shadow.camera.far = 34;
+keyLight.shadow.camera.left = -7;
+keyLight.shadow.camera.right = 7;
+keyLight.shadow.camera.top = 7;
+keyLight.shadow.camera.bottom = -7;
+keyLight.shadow.bias = -0.0009;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight(0x3f6fff, 0.9);
+fillLight.position.set(-9, 4, -7);
+scene.add(fillLight);
+
+const rimLight = new THREE.DirectionalLight(0xff5fa8, 0.55);
+rimLight.position.set(-5, 6, 9);
+scene.add(rimLight);
+
+const rgbLights = [];
+function addRgbLight(pos, intensity = 2.2, offset = 0) {
+  const l = new THREE.PointLight(0x00e5ff, intensity, 6.5, 2);
+  l.position.set(pos[0], pos[1], pos[2]);
+  l.userData.hueOffset = offset;
+  scene.add(l);
+  rgbLights.push(l);
+  return l;
+}
+addRgbLight([-0.55, 0.9, -0.7], 3.0, 0.0);
+addRgbLight([-0.5, -1.0, -1.2], 2.4, 0.35);
+addRgbLight([0.1, 1.4, 1.2], 1.8, 0.68);
+
+/* =========================================================
+   3. MATERIALES
+   ========================================================= */
+const M = {
+  metalDark: new THREE.MeshStandardMaterial({ color: 0x23272e, metalness: 0.92, roughness: 0.42 }),
+  metalMid:  new THREE.MeshStandardMaterial({ color: 0x3a4049, metalness: 0.88, roughness: 0.34 }),
+  metalLight:new THREE.MeshStandardMaterial({ color: 0x9aa4b2, metalness: 0.96, roughness: 0.24 }),
+  plastic:   new THREE.MeshStandardMaterial({ color: 0x11141a, metalness: 0.05, roughness: 0.88 }),
+  plastic2:  new THREE.MeshStandardMaterial({ color: 0x1b2027, metalness: 0.12, roughness: 0.72 }),
+  pcb:       new THREE.MeshStandardMaterial({ color: 0x0a1a12, metalness: 0.28, roughness: 0.72 }),
+  pcbAlt:    new THREE.MeshStandardMaterial({ color: 0x0a1424, metalness: 0.28, roughness: 0.72 }),
+  gold:      new THREE.MeshStandardMaterial({ color: 0xd8a437, metalness: 1.0, roughness: 0.28 }),
+  copper:    new THREE.MeshStandardMaterial({ color: 0xb87333, metalness: 1.0, roughness: 0.3 }),
+  rubber:    new THREE.MeshStandardMaterial({ color: 0x0b0d10, metalness: 0.0, roughness: 0.95 }),
+};
+
+const rgbMats = [];
+function rgbMat(colorHex = 0x00e5ff, intensity = 4, offset = 0) {
+  const m = new THREE.MeshStandardMaterial({
+    color: 0x050505,
+    emissive: new THREE.Color(colorHex),
+    emissiveIntensity: intensity,
+    roughness: 0.35,
+    metalness: 0.0,
+  });
+  m.userData.hueOffset = offset;
+  m.userData.baseIntensity = intensity;
+  rgbMats.push(m);
+  return m;
+}
+
+/* =========================================================
+   4. HELPERS
+   ========================================================= */
+function box(w, h, d, mat, x = 0, y = 0, z = 0) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function cyl(r, h, mat, x = 0, y = 0, z = 0, seg = 24) {
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, seg), mat);
+  m.position.set(x, y, z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+function cable(points, radius = 0.032, color = 0x0e0f12) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  const geo = new THREE.TubeGeometry(curve, 70, radius, 8, false);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.15 }));
+  mesh.castShadow = true;
+  return mesh;
+}
+function makeMeshTexture() {
+  const S = 64;
+  const c = document.createElement('canvas');
+  c.width = c.height = S;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#20242b';
+  ctx.fillRect(0, 0, S, S);
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let y = 0; y < S; y += 8) {
+    for (let x = 0; x < S; x += 8) {
+      const ox = (Math.floor(y / 8) % 2) * 4;
+      ctx.beginPath();
+      ctx.arc(x + 4 + ox, y + 4, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(7, 18);
+  t.anisotropy = 8;
+  return t;
+}
+
+/* =========================================================
+   5. GRUPOS TOGGLEABLES
+   ========================================================= */
+const groups = {
+  cpu:    new THREE.Group(),
+  ram:    new THREE.Group(),
+  gpu:    new THREE.Group(),
+  psu:    new THREE.Group(),
+  ssd:    new THREE.Group(),
+  cables: new THREE.Group(),
+};
+
+/* =========================================================
+   6. CONSTRUCCIÓN DE LA PC
+   ========================================================= */
+const pc = new THREE.Group();
+scene.add(pc);
+
+/* =========================================================
+   LOGO 3D "InformaticaIsrael" anclado a la cámara
+   ========================================================= */
+scene.add(camera); // necesario para que los hijos de la cámara se rendericen
+
+const logoGroup = new THREE.Group();
+camera.add(logoGroup);
+
+const LOGO_DISTANCE = 5;
+const LOGO_BASE_EMISSIVE = 0.55;
+const LOGO_PULSE_PERIOD = 6.0;   // segundos entre pulsos
+const LOGO_PULSE_WIDTH  = 0.22;  // fracción del periodo que dura el pulso
+const LOGO_PULSE_STRENGTH = 4.2; // pico de emisión en el pulso
+
+const logoMat = new THREE.MeshStandardMaterial({
+  color: 0x00e5ff,
+  emissive: 0x00e5ff,
+  emissiveIntensity: LOGO_BASE_EMISSIVE,
+  metalness: 0.78,
+  roughness: 0.28,
+});
+
+let logoMesh = null;
+
+const fontLoader = new FontLoader();
+fontLoader.load(
+  'https://unpkg.com/three@0.160.0/examples/fonts/helvetiker_bold.typeface.json',
+  (font) => {
+    const geo = new TextGeometry('Israel 0986123442', {
+      font,
+      size: 1.0,
+      height: 0.16,
+      curveSegments: 6,
+      bevelEnabled: true,
+      bevelThickness: 0.03,
+      bevelSize: 0.025,
+      bevelSegments: 3,
+    });
+    geo.computeBoundingBox();
+    const b = geo.boundingBox;
+    const w = b.max.x - b.min.x;
+    const h = b.max.y - b.min.y;
+    // Centrar el texto en su origen (X e Y) para posicionarlo con precisión
+    geo.translate(-b.min.x - w / 2, -b.min.y - h / 2, 0);
+
+    logoMesh = new THREE.Mesh(geo, logoMat);
+    logoGroup.add(logoMesh);
+
+    layoutLogo();
+  }
+);
+
+function layoutLogo() {
+  const aspect = window.innerWidth / window.innerHeight;
+  const fovRad = THREE.MathUtils.degToRad(camera.fov);
+  const visH = 2 * LOGO_DISTANCE * Math.tan(fovRad / 2);
+  const visW = visH * aspect;
+
+  // Posición en espacio de cámara: 76 % derecha, 78 % arriba
+  const x = visW * 0.30;
+  const y = visH * 0.38;
+
+  logoGroup.position.set(x, y, -LOGO_DISTANCE);
+
+  // Orientar el texto para que mire hacia la cámara (origen en espacio vista)
+  const dir = new THREE.Vector3(-x, -y, LOGO_DISTANCE).normalize();
+  logoGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir);
+
+  if (logoMesh) {
+    const textH = logoMesh.geometry.boundingBox.max.y - logoMesh.geometry.boundingBox.min.y;
+    // Alto objetivo: 6 % de la altura visible, con límite por ancho para pantallas estrechas
+    const targetH = Math.min(visH * 0.06, visW * 0.15);
+    logoGroup.scale.setScalar(targetH / textH);
+    logoGroup.userData.baseScale = targetH / textH;
+  }
+}
+
+const W = 2.0, H = 4.6, D = 4.6;
+const hw = W / 2, hh = H / 2, hd = D / 2;
+
+/* --- Chasis --- */
+const chassis = new THREE.Group();
+pc.add(chassis);
+chassis.add(box(W, 0.07, D, M.metalDark, 0, -hh + 0.035, 0));
+chassis.add(box(W, 0.07, D, M.metalDark, 0, hh - 0.035, 0));
+chassis.add(box(0.07, H, D, M.metalDark, -hw + 0.035, 0, 0));
+chassis.add(box(W, H, 0.07, M.metalDark, 0, 0, -hd + 0.035));
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+  chassis.add(cyl(0.11, 0.07, M.rubber, sx * 0.78, -hh - 0.035, sz * 1.9, 20));
+}
+chassis.add(box(W, 0.38, 0.09, M.metalDark, 0, hh - 0.22, hd - 0.045));
+chassis.add(box(W, 0.38, 0.09, M.metalDark, 0, -hh + 0.22, hd - 0.045));
+chassis.add(box(0.30, H, 0.09, M.metalDark, -hw + 0.15, 0, hd - 0.045));
+chassis.add(box(0.30, H, 0.09, M.metalDark, hw - 0.15, 0, hd - 0.045));
+
+const meshPanel = new THREE.Mesh(
+  new THREE.PlaneGeometry(W - 0.60, H - 0.78),
+  new THREE.MeshStandardMaterial({
+    map: makeMeshTexture(), alphaTest: 0.5, side: THREE.DoubleSide,
+    metalness: 0.75, roughness: 0.5, color: 0x6b7280,
+  })
+);
+meshPanel.position.set(0, 0, hd - 0.02);
+chassis.add(meshPanel);
+chassis.add(box(0.06, H - 1.4, 0.04, rgbMat(0x00e5ff, 3.5, 0.15), hw - 0.07, 0, hd - 0.10));
+
+const powerBtn = cyl(0.07, 0.03, M.metalLight, 0, hh - 0.10, hd - 0.02, 20);
+powerBtn.rotation.x = Math.PI / 2;
+chassis.add(powerBtn);
+const powerLed = cyl(0.028, 0.04, rgbMat(0x00ff88, 5, 0.0), 0.22, hh - 0.10, hd - 0.02, 16);
+powerLed.rotation.x = Math.PI / 2;
+chassis.add(powerLed);
+chassis.add(box(0.10, 0.04, 0.02, M.plastic, -0.25, hh - 0.10, hd - 0.01));
+chassis.add(box(0.10, 0.04, 0.02, M.plastic, -0.40, hh - 0.10, hd - 0.01));
+chassis.add(box(0.9, 0.5, 0.02, M.plastic2, -0.45, -1.95, -hd + 0.05));
+
+/* --- Placa base --- */
+const mbX = -0.88, mbT = 0.05, mbH = 3.1, mbD = 2.7;
+const mbYc = -0.15, mbZc = -0.65;
+const mbSurfaceX = mbX + mbT / 2;
+
+pc.add(box(mbT, mbH, mbD, M.pcb, mbX, mbYc, mbZc));
+for (const sy of [-1.6, -0.9, 1.1]) {
+  for (const sz of [-1.9, -0.6, 0.55]) {
+    const st = cyl(0.028, 0.05, M.gold, -0.91, sy, sz, 12);
+    st.rotation.z = Math.PI / 2;
+    pc.add(st);
+  }
+}
+for (const [sy, sz] of [[-1.6, -1.9], [-1.6, 0.55], [1.1, -1.9], [1.1, 0.55], [-0.9, -0.6]]) {
+  const sc = cyl(0.022, 0.02, M.metalLight, mbSurfaceX + 0.01, sy, sz, 12);
+  sc.rotation.z = Math.PI / 2;
+  pc.add(sc);
+}
+pc.add(box(0.30, 0.42, 0.50, M.metalMid, -0.72, 0.62, -1.42));
+pc.add(box(0.22, 0.32, 0.32, M.metalMid, -0.74, -1.05, -1.15));
+for (let i = 0; i < 8; i++) {
+  pc.add(cyl(0.035, 0.09, M.metalLight, mbSurfaceX + 0.045, 0.95 - i * 0.05, -1.35 + (i % 2) * 0.1, 10));
+}
+pc.add(box(0.02, 0.16, 0.80, M.pcbAlt, mbSurfaceX + 0.012, -0.60, -0.55));
+pc.add(box(0.03, 0.14, 0.72, rgbMat(0x7b5cff, 1.5, 0.5), mbSurfaceX + 0.028, -0.60, -0.55));
+pc.add(box(0.16, 0.42, 0.10, M.plastic, mbSurfaceX + 0.05, 0.15, 0.55));
+pc.add(box(0.14, 0.30, 0.10, M.plastic, mbSurfaceX + 0.05, 1.28, -1.68));
+pc.add(box(0.50, 0.58, 0.24, M.metalMid, -0.60, 1.12, -2.12));
+pc.add(box(0.16, 0.07, 0.02, M.plastic2, -0.72, 1.32, -2.245));
+pc.add(box(0.16, 0.07, 0.02, M.plastic2, -0.72, 1.20, -2.245));
+pc.add(box(0.12, 0.12, 0.02, M.plastic2, -0.50, 1.28, -2.245));
+const usbPort = cyl(0.045, 0.02, M.metalLight, -0.50, 1.05, -2.245, 14);
+usbPort.rotation.x = Math.PI / 2;
+pc.add(usbPort);
+
+/* --- Helper de ventiladores --- */
+const spinningFans = [];
+function makeFan(R, depth, ledColor = 0x00e5ff, spin = 3.2, offset = 0) {
+  const g = new THREE.Group();
+  const arm = R * 0.10;
+  g.add(box(R * 2, arm, depth, M.plastic, 0, R - arm / 2, 0));
+  g.add(box(R * 2, arm, depth, M.plastic, 0, -R + arm / 2, 0));
+  g.add(box(arm, R * 2, depth, M.plastic, -R + arm / 2, 0, 0));
+  g.add(box(arm, R * 2, depth, M.plastic, R - arm / 2, 0, 0));
+
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(R * 0.88, R * 0.07, 8, 48), M.plastic2);
+  ring.castShadow = true;
+  g.add(ring);
+
+  const ledRing = new THREE.Mesh(
+    new THREE.TorusGeometry(R * 0.88, R * 0.035, 8, 48),
+    rgbMat(ledColor, 4.5, offset)
+  );
+  ledRing.position.z = depth * 0.34;
+  g.add(ledRing);
+
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.26, R * 0.26, depth * 0.9, 24), M.plastic2);
+  hub.rotation.x = Math.PI / 2;
+  hub.castShadow = true;
+  g.add(hub);
+
+  const blades = new THREE.Group();
+  const bladeMat = new THREE.MeshStandardMaterial({ color: 0x2b313a, roughness: 0.45, metalness: 0.35 });
+  const N = 7;
+  for (let i = 0; i < N; i++) {
+    const holder = new THREE.Group();
+    holder.rotation.z = (i / N) * Math.PI * 2;
+    const blade = new THREE.Mesh(new THREE.BoxGeometry(R * 0.62, R * 0.20, depth * 0.45), bladeMat);
+    blade.position.set(R * 0.56, 0, 0);
+    blade.rotation.z = 0.42;
+    blade.castShadow = true;
+    holder.add(blade);
+    blades.add(holder);
+  }
+  g.add(blades);
+  spinningFans.push({ blades, speed: spin });
+  return g;
+}
+
+/* --- CPU + Cooler --- */
+const cpuPos = { x: mbSurfaceX + 0.02, y: 0.52, z: -0.88 };
+groups.cpu.add(box(0.05, 0.42, 0.42, M.metalLight, cpuPos.x, cpuPos.y, cpuPos.z));
+const coolerX0 = mbSurfaceX, coolerX1 = mbSurfaceX + 0.55;
+const FINS = 16;
+for (let i = 0; i < FINS; i++) {
+  const fy = 0.14 + i * ((1.00 - 0.14) / (FINS - 1));
+  groups.cpu.add(box(0.55, 0.014, 0.62, M.metalLight, (coolerX0 + coolerX1) / 2, fy, cpuPos.z));
+}
+groups.cpu.add(box(0.10, 0.44, 0.46, M.copper, coolerX0 + 0.05, cpuPos.y, cpuPos.z));
+for (const dz of [-0.16, -0.05, 0.06, 0.17]) {
+  groups.cpu.add(cyl(0.025, 0.95, M.copper, (coolerX0 + coolerX1) / 2, 0.58, cpuPos.z + dz, 12));
+}
+const coolerFan = makeFan(0.27, 0.10, 0x00e5ff, 5.0, 0.1);
+coolerFan.position.set(coolerX0 + 0.28, 0.58, cpuPos.z + 0.40);
+groups.cpu.add(coolerFan);
+
+/* --- RAM --- */
+const ramOffsets = [0.0, 0.18, 0.36, 0.54];
+ramOffsets.forEach((off, i) => {
+  const rz = -0.42 + i * 0.095;
+  groups.ram.add(box(0.30, 1.20, 0.04, M.pcbAlt, mbSurfaceX + 0.15, 0.50, rz));
+  groups.ram.add(box(0.30, 1.14, 0.055, M.metalDark, mbSurfaceX + 0.15, 0.50, rz));
+  groups.ram.add(box(0.055, 1.10, 0.06, rgbMat(0xff2d95, 4.5, off + 0.05), mbSurfaceX + 0.325, 0.50, rz));
+});
+
+/* --- GPU --- */
+const gpuY = -0.95, gpuCx = mbSurfaceX + 0.28;
+groups.gpu.add(box(0.56, 0.26, 1.70, M.metalDark, gpuCx, gpuY, -1.05));
+groups.gpu.add(box(0.56, 0.03, 1.70, M.metalLight, gpuCx, gpuY + 0.145, -1.05));
+groups.gpu.add(box(0.06, 0.10, 1.05, M.gold, mbSurfaceX + 0.03, gpuY, -0.95));
+groups.gpu.add(box(0.58, 0.38, 0.03, M.metalLight, gpuCx, gpuY, -1.92));
+groups.gpu.add(box(0.14, 0.08, 0.30, M.plastic, gpuCx, gpuY + 0.16, -1.45));
+[-1.48, -1.06, -0.64].forEach((fz, i) => {
+  const f = makeFan(0.22, 0.08, 0xff6a00, 6.0, 0.28 + i * 0.08);
+  f.rotation.x = Math.PI / 2;
+  f.position.set(gpuCx, gpuY - 0.155, fz);
+  groups.gpu.add(f);
+});
+
+/* --- PSU --- */
+const psuCx = -0.35, psuCy = -1.95, psuCz = -1.50;
+groups.psu.add(box(0.80, 0.55, 1.40, M.metalDark, psuCx, psuCy, psuCz));
+groups.psu.add(box(0.82, 0.02, 1.42, M.metalMid, psuCx, psuCy + 0.28, psuCz));
+const psuFanGrille = new THREE.Mesh(
+  new THREE.CircleGeometry(0.28, 32),
+  new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.8, metalness: 0.4, side: THREE.DoubleSide })
+);
+psuFanGrille.rotation.x = -Math.PI / 2;
+psuFanGrille.position.set(psuCx, psuCy + 0.295, psuCz);
+groups.psu.add(psuFanGrille);
+groups.psu.add(box(0.35, 0.14, 0.01, M.metalLight, psuCx, psuCy - 0.12, psuCz + 0.71));
+
+/* --- SSD --- */
+groups.ssd.add(box(0.72, 0.075, 0.46, M.metalMid, -0.42, -2.19, -0.35));
+groups.ssd.add(box(0.66, 0.01, 0.40, M.plastic, -0.42, -2.155, -0.35));
+
+/* --- Cableado --- */
+groups.cables.add(cable([
+  [-0.35, -1.66, -1.10], [-0.20, -1.15, -0.55], [-0.42, -0.45, 0.05],
+  [-0.72, 0.02, 0.42], [-0.80, 0.15, 0.55],
+], 0.045, 0x0c0e11));
+groups.cables.add(cable([
+  [-0.35, -1.66, -1.30], [-0.18, -0.80, -1.95], [-0.45, 0.60, -2.15],
+  [-0.78, 1.20, -1.80], [-0.82, 1.28, -1.68],
+], 0.038, 0x0c0e11));
+groups.cables.add(cable([
+  [-0.35, -1.66, -1.45], [-0.48, -1.28, -1.55], [-0.58, -0.98, -1.45],
+], 0.040, 0x0c0e11));
+groups.cables.add(cable([
+  [-0.35, -1.70, -0.95], [-0.38, -1.95, -0.70], [-0.42, -2.10, -0.45],
+], 0.024, 0x1a1410));
+
+Object.values(groups).forEach(g => pc.add(g));
+
+/* --- Coolers RGB del chasis (controlados por slider) --- */
+const caseFans = [];
+[-1.30, 0.00, 1.30].forEach((fy, i) => {
+  const f = makeFan(0.55, 0.12, 0x00e5ff, 3.0, i * 0.12);
+  f.position.set(0, fy, 2.05);
+  pc.add(f);
+  caseFans.push(f);
+});
+[0.30, -1.10].forEach((fz, i) => {
+  const f = makeFan(0.48, 0.12, 0x7b5cff, 3.2, 0.6 + i * 0.1);
+  f.rotation.x = -Math.PI / 2;
+  f.position.set(-0.10, 2.10, fz);
+  pc.add(f);
+  caseFans.push(f);
+});
+const rearFan = makeFan(0.46, 0.12, 0x7b5cff, 3.6, 0.42);
+rearFan.position.set(-0.42, 1.15, -2.08);
+pc.add(rearFan);
+caseFans.push(rearFan);
+
+pc.add(box(0.04, 0.04, 3.0, rgbMat(0x00ffaa, 3, 0.3), hw - 0.12, hh - 0.12, 0));
+
+/* =========================================================
+   7. SUELO
+   ========================================================= */
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(32, 64),
+  new THREE.MeshStandardMaterial({ color: 0x0c0f13, roughness: 0.55, metalness: 0.6 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -2.40;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const ring2 = new THREE.Mesh(
+  new THREE.RingGeometry(3.4, 3.5, 96),
+  new THREE.MeshBasicMaterial({ color: 0x1b2230, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+);
+ring2.rotation.x = -Math.PI / 2;
+ring2.position.y = -2.39;
+scene.add(ring2);
+
+/* =========================================================
+   8. POST-PROCESADO
+   ========================================================= */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(
+  new THREE.Vector2(window.innerWidth, window.innerHeight),
+  0.55, 0.55, 0.82
+);
+composer.addPass(bloom);
+
+/* =========================================================
+   9. CONFIGURADOR — ESTADO Y LÓGICA DE PRECIOS
+   ========================================================= */
+let fanCount = 6;
+let fanUnitPrice = 12;
+let rgbOn = true;
+const selection = {};   // group → { active: bool, price: number }
+
+function fmt(n) { return '$' + n.toLocaleString('en-US'); }
+
+function updateTotal() {
+  let total = 0;
+  for (const key in selection) {
+    if (selection[key].active) total += selection[key].price;
+  }
+  total += fanCount * fanUnitPrice;
+  document.getElementById('totalValue').textContent = fmt(total);
+}
+
+/* Carga el JSON (primero intenta archivo externo, luego el embebido) */
+async function loadComponentsData() {
+  try {
+    const res = await fetch('./components.json', { cache: 'no-store' });
+    if (res.ok) return await res.json();
+  } catch (e) { /* file:// o sin archivo → fallback */ }
+  return JSON.parse(document.getElementById('componentsData').textContent);
+}
+
+/* Construye una fila de componente (checkbox + label + precio + select) */
+function buildComponentRow(key, comp) {
+  const wrap = document.createElement('div');
+  wrap.className = 'comp';
+
+  const head = document.createElement('label');
+  head.className = 'comp-head';
+
+  const cb = document.createElement('input');
+  cb.type = 'checkbox';
+  cb.checked = true;
+  cb.dataset.group = key;
+
+  const nameEl = document.createElement('span');
+  nameEl.className = 'comp-name';
+  nameEl.textContent = comp.name;
+
+  const priceEl = document.createElement('span');
+  priceEl.className = 'comp-price';
+
+  head.append(cb, nameEl, priceEl);
+
+  const select = document.createElement('select');
+  select.className = 'comp-select';
+  comp.options.forEach((opt, i) => {
+    const o = document.createElement('option');
+    o.value = String(i);
+    o.textContent = `${opt.label} — ${fmt(opt.price)}`;
+    select.appendChild(o);
+  });
+  const defaultIdx = comp.default ?? 0;
+  select.value = String(defaultIdx);
+
+  wrap.append(head, select);
+
+  selection[key] = {
+    active: true,
+    price: comp.options[defaultIdx].price,
+  };
+
+  function refresh() {
+    const idx = parseInt(select.value, 10);
+    const price = comp.options[idx].price;
+    const active = cb.checked;
+    priceEl.textContent = active ? fmt(price) : '—';
+    selection[key].active = active;
+    selection[key].price = price;
+    updateTotal();
+  }
+
+  cb.addEventListener('change', () => {
+    if (groups[key]) groups[key].visible = cb.checked;
+    wrap.classList.toggle('inactive', !cb.checked);
+    refresh();
+  });
+  select.addEventListener('change', refresh);
+
+  refresh();
+  return wrap;
+}
+
+/* Inicializa toda la UI a partir del JSON */
+(async function initUI() {
+  const data = await loadComponentsData();
+
+  // Precio unitario de ventiladores
+  if (data.components.fans?.unitPrice !== undefined) {
+    fanUnitPrice = data.components.fans.unitPrice;
+    document.getElementById('fanUnitPrice').textContent = `${fmt(fanUnitPrice)} c/u`;
+  }
+
+  // Construir filas de componentes
+  const list = document.getElementById('componentsList');
+  for (const [key, comp] of Object.entries(data.components)) {
+    if (key === 'fans') continue;  // los ventiladores van aparte
+    list.appendChild(buildComponentRow(key, comp));
+  }
+
+  // Aplicar estado inicial del slider de coolers
+  caseFans.forEach((f, i) => { f.visible = i < fanCount; });
+
+  updateTotal();
+})();
+
+/* =========================================================
+   10. EVENTOS DE CONTROLES INDEPENDIENTES
+   ========================================================= */
+const fanCountInput = document.getElementById('fanCount');
+const fanCountVal = document.getElementById('fanCountVal');
+fanCountInput.addEventListener('input', () => {
+  fanCount = parseInt(fanCountInput.value, 10);
+  fanCountVal.textContent = fanCount;
+  caseFans.forEach((f, i) => { f.visible = i < fanCount; });
+  updateTotal();
+});
+
+document.getElementById('rgbToggle').addEventListener('change', (e) => {
+  rgbOn = e.target.checked;
+});
+
+/* =========================================================
+   11. ANIMACIÓN
+   ========================================================= */
+const clock = new THREE.Clock();
+
+function computeLogoPulse(t) {
+  const p = (t % LOGO_PULSE_PERIOD) / LOGO_PULSE_PERIOD;
+  if (p < LOGO_PULSE_WIDTH) {
+    return Math.sin((p / LOGO_PULSE_WIDTH) * Math.PI);
+  }
+  return 0;
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const t = clock.elapsedTime;
+
+  for (const f of spinningFans) {
+    f.blades.rotation.z += f.speed * dt;
+  }
+
+  const baseHue = (t * 0.055) % 1;
+  if (rgbOn) {
+    for (const m of rgbMats) {
+      m.emissive.setHSL((baseHue + m.userData.hueOffset) % 1, 0.95, 0.52);
+      m.emissiveIntensity = m.userData.baseIntensity;
+    }
+    for (const l of rgbLights) {
+      l.visible = true;
+      l.color.setHSL((baseHue + l.userData.hueOffset) % 1, 0.95, 0.55);
+      l.intensity = 2.2 + Math.sin(t * 2.0 + l.userData.hueOffset * 6.28) * 0.5;
+    }
+  } else {
+    for (const m of rgbMats) m.emissiveIntensity = 0;
+    for (const l of rgbLights) l.visible = false;
+  }
+
+// Pulso de brillo del logo
+if (logoMesh && logoMat) {
+  const pulse = computeLogoPulse(t);
+
+  // Emisión base + pico del pulso
+  logoMat.emissiveIntensity = LOGO_BASE_EMISSIVE + pulse * LOGO_PULSE_STRENGTH;
+
+  // Color: cian → cian muy claro al pulso
+  const col = new THREE.Color().setHSL(0.52, 0.85, 0.55 + pulse * 0.35);
+  logoMat.color.copy(col);
+  logoMat.emissive.copy(col);
+
+  // Micro-escala: "respira" ligeramente al pulso
+  if (logoGroup.userData.baseScale) {
+    logoGroup.scale.setScalar(logoGroup.userData.baseScale * (1 + pulse * 0.05));
+  }
+}
+
+  controls.update();
+  composer.render();
+}
+animate();
+
+/* =========================================================
+   12. RESIZE
+   ========================================================= */
+window.addEventListener('resize', () => {
+  const w = window.innerWidth, h = window.innerHeight;
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+  renderer.setSize(w, h);
+  composer.setSize(w, h);
+  bloom.resolution.set(w, h);
+  layoutLogo();
+});
+</script>
+</body>
+</html>
